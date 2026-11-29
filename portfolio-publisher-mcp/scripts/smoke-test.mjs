@@ -66,10 +66,24 @@ const labSurfaceRequiresMigration = labSurface?.status === "migration-required";
 const listLabProjectsError = responseById.get(3)?.error?.message ?? "";
 
 if (labSurfaceRequiresMigration) {
+  const workCandidate = migrationOptions?.candidates?.find((candidate) => candidate.id === "work-independent-projects");
+  send(7, "tools/call", {
+    name: "verify_portfolio_migration_candidate",
+    arguments: {
+      candidateId: "work-independent-projects",
+      expectedFingerprint: workCandidate?.sourceFingerprint
+        ? `${workCandidate.sourceFingerprint.algorithm}:${workCandidate.sourceFingerprint.digest}`
+        : "",
+    },
+  });
+  await waitForResponse(7);
+  const migrationVerificationText = responseById.get(7)?.result?.content?.[0]?.text ?? "{}";
+  const migrationVerification = JSON.parse(migrationVerificationText);
   const listedTools = responseById.get(2)?.result?.tools?.length ?? 0;
   const migrationSmokePassed =
     listedTools >= 1 &&
     responseById.get(2)?.result?.tools?.some((tool) => tool.name === "inspect_lab_surface") &&
+    responseById.get(2)?.result?.tools?.some((tool) => tool.name === "verify_portfolio_migration_candidate") &&
     labSurface?.targetFile === "app/lab/page.tsx" &&
     typeof labSurface?.reason === "string" &&
     labSurface.reason.length > 0 &&
@@ -92,6 +106,9 @@ if (labSurfaceRequiresMigration) {
     migrationBrief?.markdown?.includes("Local route evidence:") &&
     migrationBrief?.markdown?.includes("Migration planning:") &&
     migrationBrief?.markdown?.includes("Reviewed source fingerprint:") &&
+    migrationVerification?.status === "verified" &&
+    migrationVerification?.writeEnabled === false &&
+    migrationVerification?.fingerprintMatches === true &&
     listLabProjectsError.includes("Portfolio Lab target unavailable") &&
     initializeInstructions.includes("inspect_lab_surface");
 
@@ -102,6 +119,7 @@ if (labSurfaceRequiresMigration) {
     surface: labSurface,
     migrationOptions,
     migrationBrief,
+    migrationVerification,
     listLabProjectsError,
   }, null, 2));
   server.kill();

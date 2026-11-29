@@ -3,7 +3,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { inspectLabSurface, inspectPortfolioMigrationOptions, listLabProjects, getProjectAssetStatus, readLabSource } from "../lib/labParser.mjs";
+import { inspectLabSurface, inspectPortfolioMigrationOptions, verifyPortfolioMigrationCandidate, listLabProjects, getProjectAssetStatus, readLabSource } from "../lib/labParser.mjs";
 import { assertSafeLabPageWrite, assertSafeRead } from "../lib/fileSafety.mjs";
 import { paths, toRepoRelative } from "../lib/paths.mjs";
 import { tools as toolDefinitions } from "./definitions.mjs";
@@ -3445,6 +3445,10 @@ export async function callTool(name, args = {}) {
 
   if (name === "inspect_portfolio_migration_options") {
     return textResult(await inspectPortfolioMigrationOptions());
+  }
+
+  if (name === "verify_portfolio_migration_candidate") {
+    return textResult(await verifyPortfolioMigrationCandidate(args.candidateId, args.expectedFingerprint));
   }
 
   if (name === "create_portfolio_migration_brief") {

@@ -440,6 +440,70 @@ export async function inspectPortfolioMigrationOptions() {
   };
 }
 
+/**
+ * Confirms that an owner-reviewed migration candidate still points to the
+ * exact local source they reviewed. This is deliberately not a target
+ * selection or publishing authorization: migration work stays disabled until
+ * a new target-specific parser and controlled-apply workflow are implemented.
+ */
+export async function verifyPortfolioMigrationCandidate(candidateId, expectedFingerprint) {
+  const options = await inspectPortfolioMigrationOptions();
+  const base = {
+    writeEnabled: false,
+    candidateId,
+    expectedFingerprint,
+    currentFingerprint: null,
+    fingerprintMatches: false,
+  };
+
+  if (options.status === "legacy-surface-ready") {
+    return {
+      ...base,
+      status: "legacy-surface-ready",
+      ownerNextStep: options.ownerNextStep,
+    };
+  }
+
+  const candidate = options.candidates.find((item) => item.id === candidateId);
+  if (!candidate) {
+    return {
+      ...base,
+      status: "unknown-candidate",
+      availableCandidateIds: options.candidates.map((item) => item.id),
+      ownerNextStep: "Choose a candidate ID returned by inspect_portfolio_migration_options, then re-run this read-only check with its reviewed fingerprint.",
+    };
+  }
+
+  const currentFingerprint = candidate.sourceFingerprint
+    ? `${candidate.sourceFingerprint.algorithm}:${candidate.sourceFingerprint.digest}`
+    : null;
+  const fingerprintMatches = currentFingerprint !== null && expectedFingerprint === currentFingerprint;
+  const candidateAvailable = candidate.status === "candidate";
+
+  return {
+    ...base,
+    status: !candidateAvailable
+      ? "candidate-unavailable"
+      : fingerprintMatches
+        ? "verified"
+        : "fingerprint-mismatch",
+    currentFingerprint,
+    fingerprintMatches,
+    candidate: {
+      id: candidate.id,
+      targetFile: candidate.targetFile,
+      publicRoute: candidate.publicRoute,
+      status: candidate.status,
+      migrationReadiness: candidate.migrationReadiness ?? null,
+    },
+    ownerNextStep: !candidateAvailable
+      ? "Repair or restore the candidate registry before approving migration work; this check did not enable writes."
+      : fingerprintMatches
+        ? "The reviewed source still matches. You may begin a target-specific migration plan, but publishing stays disabled until its parser, artifacts, tests, and controlled-apply safeguards are migrated together."
+        : "The reviewed source has changed or the fingerprint was copied incorrectly. Re-run create_portfolio_migration_brief and review the current candidate before approving migration work.",
+  };
+}
+
 export async function readLabSource() {
   return fs.readFile(assertSafeRead(paths.labPage), "utf8");
 }

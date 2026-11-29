@@ -152,6 +152,15 @@ test("migration-option discovery is read-only and does not promote a new target"
 
   const options = await client.call("inspect_portfolio_migration_options", {});
   const brief = await client.call("create_portfolio_migration_brief", {});
+  const workFingerprint = `sha256:${options.candidates[0].sourceFingerprint.digest}`;
+  const verification = await client.call("verify_portfolio_migration_candidate", {
+    candidateId: "work-independent-projects",
+    expectedFingerprint: workFingerprint,
+  });
+  const unknownCandidate = await client.call("verify_portfolio_migration_candidate", {
+    candidateId: "not-a-candidate",
+    expectedFingerprint: workFingerprint,
+  });
 
   assert.equal(options.status, "migration-required");
   assert.equal(options.writeEnabled, false);
@@ -236,6 +245,39 @@ test("migration-option discovery is read-only and does not promote a new target"
   assert.match(brief.markdown, /Write access: disabled/);
   assert.match(brief.markdown, /does not select or modify/);
   assert.match(brief.markdown, /fingerprint must match the reviewed registry/);
+  assert.deepEqual(verification, {
+    writeEnabled: false,
+    candidateId: "work-independent-projects",
+    expectedFingerprint: workFingerprint,
+    currentFingerprint: workFingerprint,
+    fingerprintMatches: true,
+    status: "verified",
+    candidate: {
+      id: "work-independent-projects",
+      targetFile: "app/work/page.tsx",
+      publicRoute: "/work#projects",
+      status: "candidate",
+      migrationReadiness: {
+        status: "needs-repair",
+        readyForPlanning: false,
+        blockers: ["1 candidate route is missing or invalid locally."],
+        notes: [],
+      },
+    },
+    ownerNextStep: "The reviewed source still matches. You may begin a target-specific migration plan, but publishing stays disabled until its parser, artifacts, tests, and controlled-apply safeguards are migrated together.",
+  });
+  assert.equal(unknownCandidate.status, "unknown-candidate");
+  assert.equal(unknownCandidate.writeEnabled, false);
+  assert.deepEqual(unknownCandidate.availableCandidateIds, ["work-independent-projects", "tools-catalog"]);
+
+  await fs.appendFile(workPage, "// source drift\n", "utf8");
+  const driftedVerification = await client.call("verify_portfolio_migration_candidate", {
+    candidateId: "work-independent-projects",
+    expectedFingerprint: workFingerprint,
+  });
+  assert.equal(driftedVerification.status, "fingerprint-mismatch");
+  assert.equal(driftedVerification.fingerprintMatches, false);
+  assert.notEqual(driftedVerification.currentFingerprint, workFingerprint);
   assert.equal(await fs.readFile(labPage, "utf8"), before);
 });
 

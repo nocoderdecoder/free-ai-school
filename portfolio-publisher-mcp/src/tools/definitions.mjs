@@ -33,6 +33,27 @@ export const tools = [
     },
   },
   {
+    name: "verify_portfolio_migration_candidate",
+    title: "Verify Portfolio Migration Candidate",
+    description:
+      "Read-only confirmation that an owner-reviewed migration candidate still matches its SHA-256 source fingerprint. It never selects a target or enables writes.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        candidateId: {
+          type: "string",
+          description: "Candidate ID returned by inspect_portfolio_migration_options.",
+        },
+        expectedFingerprint: {
+          type: "string",
+          description: "Reviewed fingerprint in sha256:<64 lowercase hex characters> format.",
+        },
+      },
+      required: ["candidateId", "expectedFingerprint"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "list_lab_projects",
     title: "List Lab Projects",
     description: "Read the portfolio Lab page and return the projects currently shown there.",
