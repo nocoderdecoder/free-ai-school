@@ -68,6 +68,16 @@ function formatPortfolioMigrationBrief(options) {
         }
       }
     }
+    const rendererCoverage = candidate.rendererCoverage;
+    if (rendererCoverage) {
+      const rendered = rendererCoverage.renderedFields.length
+        ? rendererCoverage.renderedFields.map((field) => `\`${field}\``).join(", ")
+        : "none";
+      lines.push(`- Renderer coverage: ${rendererCoverage.rendererDetected ? `uses ${rendered}` : "renderer callback not detected"}.`);
+      if (rendererCoverage.missingFields.length) {
+        lines.push(`- Renderer fields still missing: ${rendererCoverage.missingFields.map((field) => `\`${field}\``).join(", ")}.`);
+      }
+    }
     const routeCoverage = candidate.routeCoverage;
     if (routeCoverage) {
       lines.push(`- Local route evidence: ${routeCoverage.ready} ready, ${routeCoverage.blocked} blocked, ${routeCoverage.external} external links not checked (of ${routeCoverage.total}).`);

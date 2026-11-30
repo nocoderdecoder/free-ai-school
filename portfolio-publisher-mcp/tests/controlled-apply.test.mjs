@@ -146,8 +146,8 @@ test("migration-option discovery is read-only and does not promote a new target"
     fs.mkdir(path.dirname(toolsPage), { recursive: true }),
   ]);
   await fs.writeFile(labPage, 'import { redirect } from "next/navigation";\nexport default function Lab() { redirect("/work#projects"); }\n', "utf8");
-  await fs.writeFile(workPage, 'const projects = [{ name: "Project", href: "/project", description: "Example" }];\nprojects.map((project) => project.name);\n', "utf8");
-  await fs.writeFile(toolsPage, 'const TOOLS = [{ slug: "tool", name: "Tool", tagline: "Example", status: "Live", icon: "x" }];\nTOOLS.map((tool) => tool.name);\n', "utf8");
+  await fs.writeFile(workPage, 'const projects = [{ name: "Project", href: "/project", description: "Example" }];\nprojects.map((project) => `${project.name}${project.href}${project.description}`);\n', "utf8");
+  await fs.writeFile(toolsPage, 'const TOOLS = [{ slug: "tool", name: "Tool", tagline: "Example", status: "Live", icon: "x" }];\nTOOLS.map((tool) => `${tool.slug}${tool.name}${tool.tagline}${tool.status}${tool.icon}`);\n', "utf8");
   const before = await fs.readFile(labPage, "utf8");
 
   const options = await client.call("inspect_portfolio_migration_options", {});
@@ -214,6 +214,20 @@ test("migration-option discovery is read-only and does not promote a new target"
       samples: [{ entry: "Tool", route: "/tools/tool", status: "missing-route-file", file: "app/tools/tool/page.tsx" }],
     },
   ]);
+  assert.deepEqual(options.candidates.map((candidate) => candidate.rendererCoverage), [
+    {
+      rendererDetected: true,
+      parameter: "project",
+      renderedFields: ["name", "href", "description"],
+      missingFields: [],
+    },
+    {
+      rendererDetected: true,
+      parameter: "tool",
+      renderedFields: ["slug", "name", "tagline", "status", "icon"],
+      missingFields: [],
+    },
+  ]);
   assert.deepEqual(options.candidates.map((candidate) => candidate.migrationReadiness), [
     {
       status: "needs-repair",
@@ -237,6 +251,7 @@ test("migration-option discovery is read-only and does not promote a new target"
   assert.match(brief.markdown, /Current entries detected: 1/);
   assert.match(brief.markdown, /Schema coverage: 1 complete, 0 incomplete/);
   assert.match(brief.markdown, /Field coverage: `name` 1\/1, `href` 1\/1, `description` 1\/1/);
+  assert.match(brief.markdown, /Renderer coverage: uses `name`, `href`, `description`/);
   assert.match(brief.markdown, /Sample cards:/);
   assert.match(brief.markdown, /Local route evidence: 0 ready, 1 blocked/);
   assert.match(brief.markdown, /Migration planning: needs repair/);
@@ -323,10 +338,18 @@ test("migration-option discovery identifies incomplete candidate cards without e
     readyForPlanning: false,
     blockers: [
       "2 candidate cards are missing required fields.",
+      "Card renderer does not reference required fields: href, description.",
       "3 candidate routes are missing or invalid locally.",
     ],
     notes: [],
   });
+  assert.deepEqual(workCandidate.rendererCoverage, {
+    rendererDetected: true,
+    parameter: "project",
+    renderedFields: ["name"],
+    missingFields: ["href", "description"],
+  });
+  assert.match(brief.markdown, /Renderer fields still missing: `href`, `description`/);
 });
 
 test("Lab card update preview is exact, read-only, and readiness checked", async (t) => {

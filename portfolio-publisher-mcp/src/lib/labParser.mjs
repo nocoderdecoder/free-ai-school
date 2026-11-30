@@ -281,6 +281,22 @@ function inspectCandidateSchema(entries, expectedFields) {
   };
 }
 
+function inspectCandidateRenderer(source, candidate) {
+  const escapedExpression = candidate.renderExpression.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const callbackMatch = source.match(new RegExp(`${escapedExpression}\\s*\\(\\s*\\(\\s*([A-Za-z_$][\\w$]*)`));
+  const parameter = callbackMatch?.[1] ?? null;
+  const renderedFields = parameter
+    ? candidate.expectedFields.filter((field) => new RegExp(`\\b${parameter}\\.${field}\\b`).test(source))
+    : [];
+
+  return {
+    rendererDetected: parameter !== null,
+    parameter,
+    renderedFields,
+    missingFields: candidate.expectedFields.filter((field) => !renderedFields.includes(field)),
+  };
+}
+
 function isExternalUrl(value) {
   return /^https?:\/\//i.test(value);
 }
@@ -337,13 +353,18 @@ async function inspectCandidateRoutes(candidate, entries) {
   return { ...counts, samples: checks.slice(0, 3) };
 }
 
-function assessCandidateMigrationReadiness(hasRegistry, hasRenderer, schemaCoverage, routeCoverage) {
+function assessCandidateMigrationReadiness(hasRegistry, hasRenderer, schemaCoverage, routeCoverage, rendererCoverage) {
   const blockers = [];
   if (!hasRegistry) blockers.push("Expected card registry was not found.");
   if (!hasRenderer) blockers.push("Expected card renderer was not found.");
   if (schemaCoverage.total === 0) blockers.push("No candidate cards were detected.");
   if (schemaCoverage.incomplete > 0) {
     blockers.push(`${schemaCoverage.incomplete} candidate card${schemaCoverage.incomplete === 1 ? " is" : "s are"} missing required fields.`);
+  }
+  if (!rendererCoverage.rendererDetected) {
+    blockers.push("Expected card renderer callback was not found.");
+  } else if (rendererCoverage.missingFields.length > 0) {
+    blockers.push(`Card renderer does not reference required field${rendererCoverage.missingFields.length === 1 ? "" : "s"}: ${rendererCoverage.missingFields.join(", ")}.`);
   }
   if (routeCoverage.blocked > 0) {
     blockers.push(`${routeCoverage.blocked} candidate route${routeCoverage.blocked === 1 ? " is" : "s are"} missing or invalid locally.`);
@@ -406,12 +427,14 @@ export async function inspectPortfolioMigrationOptions() {
     const entries = extractCandidateEntries(source, candidate.arrayDeclaration, candidate.expectedFields);
     const schemaCoverage = inspectCandidateSchema(entries, candidate.expectedFields);
     const routeCoverage = await inspectCandidateRoutes(candidate, entries);
+    const rendererCoverage = inspectCandidateRenderer(source, candidate);
     const status = hasRegistry && hasRenderer ? "candidate" : "not-detected";
     const migrationReadiness = assessCandidateMigrationReadiness(
       hasRegistry,
       hasRenderer,
       schemaCoverage,
       routeCoverage,
+      rendererCoverage,
     );
 
     return {
@@ -424,6 +447,7 @@ export async function inspectPortfolioMigrationOptions() {
       sampleEntries: entries.slice(0, 3),
       schemaCoverage,
       routeCoverage,
+      rendererCoverage,
       migrationReadiness,
       reason: status === "candidate"
         ? "A project-like registry and its renderer were found, but its schema differs from the legacy Lab contract."

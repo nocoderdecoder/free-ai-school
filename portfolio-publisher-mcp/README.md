@@ -19,7 +19,7 @@ After choosing a candidate in the brief, call `verify_portfolio_migration_candid
 ## Tools
 
 - `inspect_lab_surface`: reports whether the configured Lab card registry is ready for publishing or requires a deliberate migration after a portfolio-page change.
-- `inspect_portfolio_migration_options`: read-only discovery of known current portfolio card registries when the legacy Lab surface requires migration; it reports each found registry's SHA-256 source fingerprint, per-entry schema coverage, current entry counts, up to three representative cards, local route coverage, and a machine-readable `migrationReadiness` assessment without contacting external links. It explicitly reports that none are compatible until a deliberate schema and safety migration is complete.
+- `inspect_portfolio_migration_options`: read-only discovery of known current portfolio card registries when the legacy Lab surface requires migration; it reports each found registry's SHA-256 source fingerprint, per-entry schema and renderer-field coverage, current entry counts, up to three representative cards, local route coverage, and a machine-readable `migrationReadiness` assessment without contacting external links. It explicitly reports that none are compatible until a deliberate schema and safety migration is complete.
 - `create_portfolio_migration_brief`: owner-friendly, read-only Markdown comparison of migration candidates; it never chooses a target, writes source, or enables publishing.
 - `verify_portfolio_migration_candidate`: read-only confirmation that an owner-reviewed candidate still matches its SHA-256 source fingerprint; it never selects a target or enables publishing.
 - `list_lab_projects`: lists the projects currently shown on `/lab`.
