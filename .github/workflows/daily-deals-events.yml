@@ -1,8 +1,7 @@
 name: Daily Deals & Events
 
 on:
-  schedule:
-    - cron: '0 8 * * *'   # 8am UTC = ~1:30pm IST, 30 mins after trending
+  # The daily 08:00 UTC schedule can resume when Anthropic API credits are available.
   workflow_dispatch:        # also triggerable manually from GitHub Actions tab
 
 jobs:
