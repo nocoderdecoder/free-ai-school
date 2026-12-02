@@ -203,6 +203,14 @@ const MIGRATION_CANDIDATES = [
     arrayDeclaration: "const projects = [",
     renderExpression: "projects.map",
     expectedFields: ["name", "href", "description"],
+    legacyFieldMappings: {
+      name: { strategy: "copy", sourceField: "name" },
+      tagline: { strategy: "copy", sourceField: "description" },
+      image: { strategy: "new-field", sourceField: null },
+      url: { strategy: "copy", sourceField: "href" },
+      status: { strategy: "new-field", sourceField: null },
+      icon: { strategy: "new-field", sourceField: null },
+    },
     routeField: "href",
     description: "Independent projects shown on the Work page.",
   },
@@ -213,10 +221,20 @@ const MIGRATION_CANDIDATES = [
     arrayDeclaration: "const TOOLS = [",
     renderExpression: "TOOLS.map",
     expectedFields: ["slug", "name", "tagline", "status", "icon"],
+    legacyFieldMappings: {
+      name: { strategy: "copy", sourceField: "name" },
+      tagline: { strategy: "copy", sourceField: "tagline" },
+      image: { strategy: "new-field", sourceField: null },
+      url: { strategy: "derived", sourceField: "slug" },
+      status: { strategy: "copy", sourceField: "status" },
+      icon: { strategy: "copy", sourceField: "icon" },
+    },
     routeFromSlug: "tools",
     description: "Public AI tools catalog.",
   },
 ];
+
+const LEGACY_LAB_FIELDS = ["name", "tagline", "image", "url", "status", "icon"];
 
 function hasObjectField(source, field) {
   return new RegExp(`\\b${field}\\s*:`).test(source);
@@ -278,6 +296,21 @@ function inspectCandidateSchema(entries, expectedFields) {
       missing: entries.filter((entry) => !hasCandidateFieldValue(entry, field)).length,
     })),
     incompleteEntries: incompleteEntries.slice(0, 3),
+  };
+}
+
+function inspectCandidateLegacyFieldMapping(candidate) {
+  const fields = LEGACY_LAB_FIELDS.map((field) => ({
+    field,
+    ...(candidate.legacyFieldMappings[field] ?? { strategy: "new-field", sourceField: null }),
+  }));
+
+  return {
+    fields,
+    copiedFields: fields.filter((item) => item.strategy === "copy").map((item) => item.field),
+    derivedFields: fields.filter((item) => item.strategy === "derived").map((item) => item.field),
+    requiredNewFields: fields.filter((item) => item.strategy === "new-field").map((item) => item.field),
+    preservesLegacyContract: fields.every((item) => item.strategy !== "new-field"),
   };
 }
 
@@ -417,6 +450,7 @@ export async function inspectPortfolioMigrationOptions() {
           status: "not-found",
           compatibleWithLegacyPublisher: false,
           detectedFields: [],
+          legacyFieldMapping: inspectCandidateLegacyFieldMapping(candidate),
           reason: "The candidate source file is not present in this checkout.",
         };
       }
@@ -428,6 +462,7 @@ export async function inspectPortfolioMigrationOptions() {
     const detectedFields = candidate.expectedFields.filter((field) => hasObjectField(source, field));
     const entries = extractCandidateEntries(source, candidate.arrayDeclaration, candidate.expectedFields);
     const schemaCoverage = inspectCandidateSchema(entries, candidate.expectedFields);
+    const legacyFieldMapping = inspectCandidateLegacyFieldMapping(candidate);
     const routeCoverage = await inspectCandidateRoutes(candidate, entries);
     const rendererCoverage = inspectCandidateRenderer(source, candidate);
     const status = hasRegistry && hasRenderer ? "candidate" : "not-detected";
@@ -448,6 +483,7 @@ export async function inspectPortfolioMigrationOptions() {
       entryCount: entries.length,
       sampleEntries: entries.slice(0, 3),
       schemaCoverage,
+      legacyFieldMapping,
       routeCoverage,
       rendererCoverage,
       migrationReadiness,

@@ -68,6 +68,13 @@ function formatPortfolioMigrationBrief(options) {
         }
       }
     }
+    const legacyFieldMapping = candidate.legacyFieldMapping;
+    if (legacyFieldMapping) {
+      const copied = legacyFieldMapping.copiedFields.map((field) => `\`${field}\``).join(", ") || "none";
+      const derived = legacyFieldMapping.derivedFields.map((field) => `\`${field}\``).join(", ") || "none";
+      const newFields = legacyFieldMapping.requiredNewFields.map((field) => `\`${field}\``).join(", ") || "none";
+      lines.push(`- Legacy card mapping: copy ${copied}; derive ${derived}; add ${newFields}.`);
+    }
     const rendererCoverage = candidate.rendererCoverage;
     if (rendererCoverage) {
       const rendered = rendererCoverage.renderedFields.length

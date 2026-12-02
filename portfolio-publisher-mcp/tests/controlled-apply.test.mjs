@@ -198,6 +198,36 @@ test("migration-option discovery is read-only and does not promote a new target"
       incompleteEntries: [],
     },
   ]);
+  assert.deepEqual(options.candidates.map((candidate) => candidate.legacyFieldMapping), [
+    {
+      fields: [
+        { field: "name", strategy: "copy", sourceField: "name" },
+        { field: "tagline", strategy: "copy", sourceField: "description" },
+        { field: "image", strategy: "new-field", sourceField: null },
+        { field: "url", strategy: "copy", sourceField: "href" },
+        { field: "status", strategy: "new-field", sourceField: null },
+        { field: "icon", strategy: "new-field", sourceField: null },
+      ],
+      copiedFields: ["name", "tagline", "url"],
+      derivedFields: [],
+      requiredNewFields: ["image", "status", "icon"],
+      preservesLegacyContract: false,
+    },
+    {
+      fields: [
+        { field: "name", strategy: "copy", sourceField: "name" },
+        { field: "tagline", strategy: "copy", sourceField: "tagline" },
+        { field: "image", strategy: "new-field", sourceField: null },
+        { field: "url", strategy: "derived", sourceField: "slug" },
+        { field: "status", strategy: "copy", sourceField: "status" },
+        { field: "icon", strategy: "copy", sourceField: "icon" },
+      ],
+      copiedFields: ["name", "tagline", "status", "icon"],
+      derivedFields: ["url"],
+      requiredNewFields: ["image"],
+      preservesLegacyContract: false,
+    },
+  ]);
   assert.deepEqual(options.candidates.map((candidate) => candidate.routeCoverage), [
     {
       total: 1,
@@ -251,6 +281,7 @@ test("migration-option discovery is read-only and does not promote a new target"
   assert.match(brief.markdown, /Current entries detected: 1/);
   assert.match(brief.markdown, /Schema coverage: 1 complete, 0 incomplete/);
   assert.match(brief.markdown, /Field coverage: `name` 1\/1, `href` 1\/1, `description` 1\/1/);
+  assert.match(brief.markdown, /Legacy card mapping: copy `name`, `tagline`, `url`; derive none; add `image`, `status`, `icon`/);
   assert.match(brief.markdown, /Renderer coverage: uses `name`, `href`, `description`/);
   assert.match(brief.markdown, /Sample cards:/);
   assert.match(brief.markdown, /Local route evidence: 0 ready, 1 blocked/);

@@ -95,6 +95,7 @@ if (labSurfaceRequiresMigration) {
     migrationOptions.candidates.some((candidate) => candidate.id === "work-independent-projects") &&
     migrationOptions.candidates.every((candidate) => Number.isInteger(candidate.entryCount) && Array.isArray(candidate.sampleEntries)) &&
     migrationOptions.candidates.every((candidate) => Number.isInteger(candidate.schemaCoverage?.total) && Array.isArray(candidate.schemaCoverage?.fields)) &&
+    migrationOptions.candidates.every((candidate) => Array.isArray(candidate.legacyFieldMapping?.fields) && Array.isArray(candidate.legacyFieldMapping?.requiredNewFields)) &&
     migrationOptions.candidates.every((candidate) => Number.isInteger(candidate.routeCoverage?.total) && Array.isArray(candidate.routeCoverage?.samples)) &&
     migrationOptions.candidates.every((candidate) => typeof candidate.migrationReadiness?.readyForPlanning === "boolean" && Array.isArray(candidate.migrationReadiness?.blockers) && Array.isArray(candidate.migrationReadiness?.notes)) &&
     migrationOptions.candidates.every((candidate) => candidate.sourceFingerprint?.algorithm === "sha256" && /^[a-f0-9]{64}$/.test(candidate.sourceFingerprint?.digest ?? "")) &&
@@ -103,6 +104,7 @@ if (labSurfaceRequiresMigration) {
     migrationBrief?.markdown?.includes("# Portfolio publisher migration brief") &&
     migrationBrief?.markdown?.includes("Write access: disabled") &&
     migrationBrief?.markdown?.includes("Schema coverage:") &&
+    migrationBrief?.markdown?.includes("Legacy card mapping:") &&
     migrationBrief?.markdown?.includes("Local route evidence:") &&
     migrationBrief?.markdown?.includes("Migration planning:") &&
     migrationBrief?.markdown?.includes("Reviewed source fingerprint:") &&
