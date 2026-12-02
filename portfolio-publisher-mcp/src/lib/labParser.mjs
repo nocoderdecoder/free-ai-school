@@ -283,7 +283,9 @@ function inspectCandidateSchema(entries, expectedFields) {
 
 function inspectCandidateRenderer(source, candidate) {
   const escapedExpression = candidate.renderExpression.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const callbackMatch = source.match(new RegExp(`${escapedExpression}\\s*\\(\\s*\\(\\s*([A-Za-z_$][\\w$]*)`));
+  const callbackMatch = source.match(
+    new RegExp(`${escapedExpression}\\s*\\(\\s*(?:async\\s*)?(?:\\(\\s*)?([A-Za-z_$][\\w$]*)\\s*\\)?\\s*=>`),
+  );
   const parameter = callbackMatch?.[1] ?? null;
   const renderedFields = parameter
     ? candidate.expectedFields.filter((field) => new RegExp(`\\b${parameter}\\.${field}\\b`).test(source))
