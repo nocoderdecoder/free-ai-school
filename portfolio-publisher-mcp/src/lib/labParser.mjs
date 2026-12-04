@@ -321,7 +321,13 @@ function inspectCandidateRenderer(source, candidate) {
   );
   const parameter = callbackMatch?.[1] ?? null;
   const renderedFields = parameter
-    ? candidate.expectedFields.filter((field) => new RegExp(`\\b${parameter}(?:\\?|)\\.${field}\\b`).test(source))
+    ? candidate.expectedFields.filter((field) => {
+      const escapedField = field.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const fieldAccess = new RegExp(
+        `\\b${parameter}(?:(?:\\?\\.|\\.)${escapedField}\\b|(?:\\?\\.)?\\[\\s*["']${escapedField}["']\\s*\\])`,
+      );
+      return fieldAccess.test(source);
+    })
     : [];
 
   return {
