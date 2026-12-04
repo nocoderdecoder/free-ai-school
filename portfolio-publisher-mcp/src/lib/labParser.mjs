@@ -321,7 +321,7 @@ function inspectCandidateRenderer(source, candidate) {
   );
   const parameter = callbackMatch?.[1] ?? null;
   const renderedFields = parameter
-    ? candidate.expectedFields.filter((field) => new RegExp(`\\b${parameter}\\.${field}\\b`).test(source))
+    ? candidate.expectedFields.filter((field) => new RegExp(`\\b${parameter}(?:\\?|)\\.${field}\\b`).test(source))
     : [];
 
   return {

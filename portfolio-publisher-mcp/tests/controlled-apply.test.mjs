@@ -146,7 +146,7 @@ test("migration-option discovery is read-only and does not promote a new target"
     fs.mkdir(path.dirname(toolsPage), { recursive: true }),
   ]);
   await fs.writeFile(labPage, 'import { redirect } from "next/navigation";\nexport default function Lab() { redirect("/work#projects"); }\n', "utf8");
-  await fs.writeFile(workPage, 'const projects = [{ name: "Project", href: "/project", description: "Example" }];\nprojects.map(project => `${project.name}${project.href}${project.description}`);\n', "utf8");
+  await fs.writeFile(workPage, 'const projects = [{ name: "Project", href: "/project", description: "Example" }];\nprojects.map((project) => { return <article>{project?.name}{project?.href}{project?.description}</article>; });\n', "utf8");
   await fs.writeFile(toolsPage, 'const TOOLS = [{ slug: "tool", name: "Tool", tagline: "Example", status: "Live", icon: "x" }];\nTOOLS.map(async (tool) => `${tool.slug}${tool.name}${tool.tagline}${tool.status}${tool.icon}`);\n', "utf8");
   const before = await fs.readFile(labPage, "utf8");
 
