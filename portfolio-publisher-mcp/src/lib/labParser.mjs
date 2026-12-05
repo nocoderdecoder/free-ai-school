@@ -237,7 +237,8 @@ const MIGRATION_CANDIDATES = [
 const LEGACY_LAB_FIELDS = ["name", "tagline", "image", "url", "status", "icon"];
 
 function hasObjectField(source, field) {
-  return new RegExp(`\\b${field}\\s*:`).test(source);
+  const escapedField = field.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?:\\b${escapedField}\\b|["']${escapedField}["'])\\s*:`).test(source);
 }
 
 function extractArrayBody(source, declaration) {
@@ -264,7 +265,8 @@ function extractCandidateEntries(source, declaration, expectedFields) {
     .map((block) => {
       const entry = {};
       for (const field of expectedFields) {
-        const value = block.match(new RegExp(`\\b${field}\\s*:\\s*["']([^"']*)["']`))?.[1];
+        const escapedField = field.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const value = block.match(new RegExp(`(?:\\b${escapedField}\\b|["']${escapedField}["'])\\s*:\\s*["']([^"']*)["']`))?.[1];
         if (value != null) entry[field] = value;
       }
       return entry;
