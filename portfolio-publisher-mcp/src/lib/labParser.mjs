@@ -149,16 +149,8 @@ function extractProjectsArray(source) {
   }
 
   const arrayStart = source.indexOf("[", start);
-  let depth = 0;
-
-  for (let index = arrayStart; index < source.length; index += 1) {
-    const char = source[index];
-    if (char === "[") depth += 1;
-    if (char === "]") depth -= 1;
-    if (depth === 0) {
-      return source.slice(arrayStart + 1, index);
-    }
-  }
+  const arrayEnd = findBalancedEnd(source, arrayStart, "[", "]");
+  if (arrayEnd !== -1) return source.slice(arrayStart + 1, arrayEnd);
 
   throw new Error("Could not parse the projects array in app/lab/page.tsx.");
 }
@@ -241,27 +233,129 @@ function hasObjectField(source, field) {
   return new RegExp(`(?:\\b${escapedField}\\b|["']${escapedField}["'])\\s*:`).test(source);
 }
 
+function findBalancedEnd(source, start, opening, closing) {
+  let depth = 0;
+  let quote = null;
+  let escaped = false;
+  let lineComment = false;
+  let blockComment = false;
+
+  for (let index = start; index < source.length; index += 1) {
+    const char = source[index];
+    const next = source[index + 1];
+
+    if (lineComment) {
+      if (char === "\n") lineComment = false;
+      continue;
+    }
+    if (blockComment) {
+      if (char === "*" && next === "/") {
+        blockComment = false;
+        index += 1;
+      }
+      continue;
+    }
+    if (quote) {
+      if (escaped) {
+        escaped = false;
+      } else if (char === "\\") {
+        escaped = true;
+      } else if (char === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (char === "/" && next === "/") {
+      lineComment = true;
+      index += 1;
+      continue;
+    }
+    if (char === "/" && next === "*") {
+      blockComment = true;
+      index += 1;
+      continue;
+    }
+    if (char === "'" || char === '"' || char === "`") {
+      quote = char;
+      continue;
+    }
+    if (char === opening) depth += 1;
+    if (char === closing) depth -= 1;
+    if (depth === 0) return index;
+  }
+
+  return -1;
+}
+
+function extractTopLevelObjectBlocks(source) {
+  const blocks = [];
+  let quote = null;
+  let escaped = false;
+  let lineComment = false;
+  let blockComment = false;
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    const next = source[index + 1];
+
+    if (lineComment) {
+      if (char === "\n") lineComment = false;
+      continue;
+    }
+    if (blockComment) {
+      if (char === "*" && next === "/") {
+        blockComment = false;
+        index += 1;
+      }
+      continue;
+    }
+    if (quote) {
+      if (escaped) {
+        escaped = false;
+      } else if (char === "\\") {
+        escaped = true;
+      } else if (char === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (char === "/" && next === "/") {
+      lineComment = true;
+      index += 1;
+      continue;
+    }
+    if (char === "/" && next === "*") {
+      blockComment = true;
+      index += 1;
+      continue;
+    }
+    if (char === "'" || char === '"' || char === "`") {
+      quote = char;
+      continue;
+    }
+    if (char !== "{") continue;
+
+    const end = findBalancedEnd(source, index, "{", "}");
+    if (end === -1) return blocks;
+    blocks.push(source.slice(index, end + 1));
+    index = end;
+  }
+
+  return blocks;
+}
+
 function extractArrayBody(source, declaration) {
   const start = source.indexOf(declaration);
   if (start === -1) return null;
   const arrayStart = source.indexOf("[", start);
-  let depth = 0;
-
-  for (let index = arrayStart; index < source.length; index += 1) {
-    const char = source[index];
-    if (char === "[") depth += 1;
-    if (char === "]") depth -= 1;
-    if (depth === 0) return source.slice(arrayStart + 1, index);
-  }
-
-  return null;
+  const arrayEnd = findBalancedEnd(source, arrayStart, "[", "]");
+  return arrayEnd === -1 ? null : source.slice(arrayStart + 1, arrayEnd);
 }
 
 function extractCandidateEntries(source, declaration, expectedFields) {
   const arrayBody = extractArrayBody(source, declaration);
   if (arrayBody == null) return [];
 
-  return (arrayBody.match(/\{[\s\S]*?\}/g) ?? [])
+  return extractTopLevelObjectBlocks(arrayBody)
     .map((block) => {
       const entry = {};
       for (const field of expectedFields) {
