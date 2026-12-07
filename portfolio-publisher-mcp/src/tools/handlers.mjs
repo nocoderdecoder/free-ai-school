@@ -187,6 +187,10 @@ function validateToolArguments(toolName, args) {
     if (property.enum && !property.enum.includes(value)) {
       issues.push(`${key} must be one of: ${property.enum.join(", ")}`);
     }
+    if (typeof value === "string" && property.pattern) {
+      const pattern = new RegExp(property.pattern);
+      if (!pattern.test(value)) issues.push(`${key} must match the required format`);
+    }
   }
 
   if (issues.length === 0) return null;

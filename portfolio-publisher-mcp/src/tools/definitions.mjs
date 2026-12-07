@@ -46,6 +46,7 @@ export const tools = [
         },
         expectedFingerprint: {
           type: "string",
+          pattern: "^sha256:[a-f0-9]{64}$",
           description: "Reviewed fingerprint in sha256:<64 lowercase hex characters> format.",
         },
       },

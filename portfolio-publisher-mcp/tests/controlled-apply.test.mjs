@@ -7,6 +7,7 @@ import path from "node:path";
 import readline from "node:readline";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { callTool } from "../src/tools/handlers.mjs";
 
 const projectDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TEST_PNG = Buffer.from(
@@ -136,6 +137,19 @@ async function createFixtureClient(t) {
   });
   return { repoRoot, labPage, client };
 }
+
+test("migration verification rejects malformed reviewed fingerprints before reading the repository", async () => {
+  const result = await callTool("verify_portfolio_migration_candidate", {
+    candidateId: "work-independent-projects",
+    expectedFingerprint: "sha256:not-a-real-fingerprint",
+  });
+
+  assert.equal(result.isError, true);
+  assert.equal(
+    result.content[0].text,
+    "Invalid arguments for verify_portfolio_migration_candidate: expectedFingerprint must match the required format",
+  );
+});
 
 test("migration-option discovery is read-only and does not promote a new target", async (t) => {
   const { repoRoot, labPage, client } = await createFixtureClient(t);
