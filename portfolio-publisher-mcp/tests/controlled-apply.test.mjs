@@ -286,6 +286,22 @@ test("migration-option discovery is read-only and does not promote a new target"
       notes: [],
     },
   ]);
+  assert.deepEqual(options.candidates.map((candidate) => candidate.migrationEffort), [
+    {
+      requiredFieldAdditions: 3,
+      incompleteCards: 0,
+      blockedRoutes: 1,
+      rendererFieldGaps: 0,
+      totalKnownTasks: 4,
+    },
+    {
+      requiredFieldAdditions: 1,
+      incompleteCards: 0,
+      blockedRoutes: 1,
+      rendererFieldGaps: 0,
+      totalKnownTasks: 2,
+    },
+  ]);
   assert.match(options.ownerNextStep, /does not select or modify/);
   assert.equal(brief.format, "markdown");
   assert.match(brief.markdown, /^# Portfolio publisher migration brief/m);
@@ -300,6 +316,7 @@ test("migration-option discovery is read-only and does not promote a new target"
   assert.match(brief.markdown, /Sample cards:/);
   assert.match(brief.markdown, /Local route evidence: 0 ready, 1 blocked/);
   assert.match(brief.markdown, /Migration planning: needs repair/);
+  assert.match(brief.markdown, /Known migration work: 4 tasks — 3 field additions, 0 incomplete cards, 1 blocked local route, 0 renderer field gaps/);
   assert.match(brief.markdown, /Planning blockers:/);
   assert.match(brief.markdown, /Route samples:/);
   assert.match(brief.markdown, /Write access: disabled/);
@@ -322,6 +339,13 @@ test("migration-option discovery is read-only and does not promote a new target"
         readyForPlanning: false,
         blockers: ["1 candidate route is missing or invalid locally."],
         notes: [],
+      },
+      migrationEffort: {
+        requiredFieldAdditions: 3,
+        incompleteCards: 0,
+        blockedRoutes: 1,
+        rendererFieldGaps: 0,
+        totalKnownTasks: 4,
       },
     },
     ownerNextStep: "The reviewed source still matches. You may begin a target-specific migration plan, but publishing stays disabled until its parser, artifacts, tests, and controlled-apply safeguards are migrated together.",
@@ -388,6 +412,14 @@ test("migration-option discovery identifies incomplete candidate cards without e
     ],
     notes: [],
   });
+  assert.deepEqual(workCandidate.migrationEffort, {
+    requiredFieldAdditions: 3,
+    incompleteCards: 2,
+    blockedRoutes: 3,
+    rendererFieldGaps: 2,
+    totalKnownTasks: 10,
+  });
+  assert.match(brief.markdown, /Known migration work: 10 tasks — 3 field additions, 2 incomplete cards, 3 blocked local routes, 2 renderer field gaps/);
   assert.deepEqual(workCandidate.rendererCoverage, {
     rendererDetected: true,
     parameter: "project",

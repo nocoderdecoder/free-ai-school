@@ -517,6 +517,21 @@ function assessCandidateMigrationReadiness(hasRegistry, hasRenderer, schemaCover
   };
 }
 
+function summarizeCandidateMigrationEffort(legacyFieldMapping, schemaCoverage, routeCoverage, rendererCoverage) {
+  const requiredFieldAdditions = legacyFieldMapping.requiredNewFields.length;
+  const incompleteCards = schemaCoverage.incomplete;
+  const blockedRoutes = routeCoverage.blocked;
+  const rendererFieldGaps = rendererCoverage.missingFields.length;
+
+  return {
+    requiredFieldAdditions,
+    incompleteCards,
+    blockedRoutes,
+    rendererFieldGaps,
+    totalKnownTasks: requiredFieldAdditions + incompleteCards + blockedRoutes + rendererFieldGaps,
+  };
+}
+
 function fingerprintCandidateSource(source) {
   return {
     algorithm: "sha256",
@@ -575,6 +590,12 @@ export async function inspectPortfolioMigrationOptions() {
       routeCoverage,
       rendererCoverage,
     );
+    const migrationEffort = summarizeCandidateMigrationEffort(
+      legacyFieldMapping,
+      schemaCoverage,
+      routeCoverage,
+      rendererCoverage,
+    );
 
     return {
       ...candidate,
@@ -589,6 +610,7 @@ export async function inspectPortfolioMigrationOptions() {
       routeCoverage,
       rendererCoverage,
       migrationReadiness,
+      migrationEffort,
       reason: status === "candidate"
         ? "A project-like registry and its renderer were found, but its schema differs from the legacy Lab contract."
         : "The expected registry and renderer pattern were not both found in this checkout.",
@@ -659,6 +681,7 @@ export async function verifyPortfolioMigrationCandidate(candidateId, expectedFin
       publicRoute: candidate.publicRoute,
       status: candidate.status,
       migrationReadiness: candidate.migrationReadiness ?? null,
+      migrationEffort: candidate.migrationEffort ?? null,
     },
     ownerNextStep: !candidateAvailable
       ? "Repair or restore the candidate registry before approving migration work; this check did not enable writes."

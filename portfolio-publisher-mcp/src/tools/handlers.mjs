@@ -107,6 +107,10 @@ function formatPortfolioMigrationBrief(options) {
         for (const note of migrationReadiness.notes) lines.push(`  - ${note}`);
       }
     }
+    const migrationEffort = candidate.migrationEffort;
+    if (migrationEffort) {
+      lines.push(`- Known migration work: ${migrationEffort.totalKnownTasks} task${migrationEffort.totalKnownTasks === 1 ? "" : "s"} — ${migrationEffort.requiredFieldAdditions} field addition${migrationEffort.requiredFieldAdditions === 1 ? "" : "s"}, ${migrationEffort.incompleteCards} incomplete card${migrationEffort.incompleteCards === 1 ? "" : "s"}, ${migrationEffort.blockedRoutes} blocked local route${migrationEffort.blockedRoutes === 1 ? "" : "s"}, ${migrationEffort.rendererFieldGaps} renderer field gap${migrationEffort.rendererFieldGaps === 1 ? "" : "s"}.`);
+    }
     const sampleEntries = candidate.sampleEntries ?? [];
     if (sampleEntries.length > 0) {
       lines.push("- Sample cards:");

@@ -98,6 +98,7 @@ if (labSurfaceRequiresMigration) {
     migrationOptions.candidates.every((candidate) => Array.isArray(candidate.legacyFieldMapping?.fields) && Array.isArray(candidate.legacyFieldMapping?.requiredNewFields)) &&
     migrationOptions.candidates.every((candidate) => Number.isInteger(candidate.routeCoverage?.total) && Array.isArray(candidate.routeCoverage?.samples)) &&
     migrationOptions.candidates.every((candidate) => typeof candidate.migrationReadiness?.readyForPlanning === "boolean" && Array.isArray(candidate.migrationReadiness?.blockers) && Array.isArray(candidate.migrationReadiness?.notes)) &&
+    migrationOptions.candidates.every((candidate) => Number.isInteger(candidate.migrationEffort?.requiredFieldAdditions) && Number.isInteger(candidate.migrationEffort?.incompleteCards) && Number.isInteger(candidate.migrationEffort?.blockedRoutes) && Number.isInteger(candidate.migrationEffort?.rendererFieldGaps) && Number.isInteger(candidate.migrationEffort?.totalKnownTasks)) &&
     migrationOptions.candidates.every((candidate) => candidate.sourceFingerprint?.algorithm === "sha256" && /^[a-f0-9]{64}$/.test(candidate.sourceFingerprint?.digest ?? "")) &&
     migrationOptions.ownerNextStep.includes("does not select or modify") &&
     migrationBrief?.format === "markdown" &&
@@ -107,6 +108,7 @@ if (labSurfaceRequiresMigration) {
     migrationBrief?.markdown?.includes("Legacy card mapping:") &&
     migrationBrief?.markdown?.includes("Local route evidence:") &&
     migrationBrief?.markdown?.includes("Migration planning:") &&
+    migrationBrief?.markdown?.includes("Known migration work:") &&
     migrationBrief?.markdown?.includes("Reviewed source fingerprint:") &&
     migrationVerification?.status === "verified" &&
     migrationVerification?.writeEnabled === false &&
