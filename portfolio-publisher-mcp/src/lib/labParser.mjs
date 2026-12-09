@@ -640,6 +640,8 @@ export async function verifyPortfolioMigrationCandidate(candidateId, expectedFin
     expectedFingerprint,
     currentFingerprint: null,
     fingerprintMatches: false,
+    planningReady: false,
+    planningBlockers: [],
   };
 
   if (options.status === "legacy-surface-ready") {
@@ -665,6 +667,8 @@ export async function verifyPortfolioMigrationCandidate(candidateId, expectedFin
     : null;
   const fingerprintMatches = currentFingerprint !== null && expectedFingerprint === currentFingerprint;
   const candidateAvailable = candidate.status === "candidate";
+  const planningReady = candidateAvailable && candidate.migrationReadiness?.readyForPlanning === true;
+  const planningBlockers = candidate.migrationReadiness?.blockers ?? [];
 
   return {
     ...base,
@@ -675,6 +679,8 @@ export async function verifyPortfolioMigrationCandidate(candidateId, expectedFin
         : "fingerprint-mismatch",
     currentFingerprint,
     fingerprintMatches,
+    planningReady,
+    planningBlockers,
     candidate: {
       id: candidate.id,
       targetFile: candidate.targetFile,
@@ -686,7 +692,9 @@ export async function verifyPortfolioMigrationCandidate(candidateId, expectedFin
     ownerNextStep: !candidateAvailable
       ? "Repair or restore the candidate registry before approving migration work; this check did not enable writes."
       : fingerprintMatches
-        ? "The reviewed source still matches. You may begin a target-specific migration plan, but publishing stays disabled until its parser, artifacts, tests, and controlled-apply safeguards are migrated together."
+        ? planningReady
+          ? "The reviewed source still matches and is ready for target-specific migration planning. Publishing stays disabled until its parser, artifacts, tests, and controlled-apply safeguards are migrated together."
+          : "The reviewed source still matches, but it is not ready for target-specific migration planning. Repair the listed planning blockers, re-run the migration brief, and verify its new fingerprint; publishing stays disabled."
         : "The reviewed source has changed or the fingerprint was copied incorrectly. Re-run create_portfolio_migration_brief and review the current candidate before approving migration work.",
   };
 }

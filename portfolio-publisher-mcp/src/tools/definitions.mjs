@@ -36,7 +36,7 @@ export const tools = [
     name: "verify_portfolio_migration_candidate",
     title: "Verify Portfolio Migration Candidate",
     description:
-      "Read-only confirmation that an owner-reviewed migration candidate still matches its SHA-256 source fingerprint. It never selects a target or enables writes.",
+      "Read-only confirmation that an owner-reviewed migration candidate still matches its SHA-256 source fingerprint, including whether its current diagnostics are ready for migration planning. It never selects a target or enables writes.",
     inputSchema: {
       type: "object",
       properties: {

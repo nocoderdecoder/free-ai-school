@@ -113,6 +113,9 @@ if (labSurfaceRequiresMigration) {
     migrationVerification?.status === "verified" &&
     migrationVerification?.writeEnabled === false &&
     migrationVerification?.fingerprintMatches === true &&
+    migrationVerification?.planningReady === true &&
+    Array.isArray(migrationVerification?.planningBlockers) &&
+    migrationVerification.planningBlockers.length === 0 &&
     listLabProjectsError.includes("Portfolio Lab target unavailable") &&
     initializeInstructions.includes("inspect_lab_surface");
 

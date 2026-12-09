@@ -328,6 +328,8 @@ test("migration-option discovery is read-only and does not promote a new target"
     expectedFingerprint: workFingerprint,
     currentFingerprint: workFingerprint,
     fingerprintMatches: true,
+    planningReady: false,
+    planningBlockers: ["1 candidate route is missing or invalid locally."],
     status: "verified",
     candidate: {
       id: "work-independent-projects",
@@ -348,7 +350,7 @@ test("migration-option discovery is read-only and does not promote a new target"
         totalKnownTasks: 4,
       },
     },
-    ownerNextStep: "The reviewed source still matches. You may begin a target-specific migration plan, but publishing stays disabled until its parser, artifacts, tests, and controlled-apply safeguards are migrated together.",
+    ownerNextStep: "The reviewed source still matches, but it is not ready for target-specific migration planning. Repair the listed planning blockers, re-run the migration brief, and verify its new fingerprint; publishing stays disabled.",
   });
   assert.equal(unknownCandidate.status, "unknown-candidate");
   assert.equal(unknownCandidate.writeEnabled, false);
@@ -361,6 +363,8 @@ test("migration-option discovery is read-only and does not promote a new target"
   });
   assert.equal(driftedVerification.status, "fingerprint-mismatch");
   assert.equal(driftedVerification.fingerprintMatches, false);
+  assert.equal(driftedVerification.planningReady, false);
+  assert.deepEqual(driftedVerification.planningBlockers, ["1 candidate route is missing or invalid locally."]);
   assert.notEqual(driftedVerification.currentFingerprint, workFingerprint);
   assert.equal(await fs.readFile(labPage, "utf8"), before);
 });
