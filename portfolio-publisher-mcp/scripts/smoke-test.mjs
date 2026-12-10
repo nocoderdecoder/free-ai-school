@@ -76,14 +76,26 @@ if (labSurfaceRequiresMigration) {
         : "",
     },
   });
-  await waitForResponse(7);
+  send(8, "tools/call", {
+    name: "create_portfolio_migration_planning_packet",
+    arguments: {
+      candidateId: "work-independent-projects",
+      expectedFingerprint: workCandidate?.sourceFingerprint
+        ? `${workCandidate.sourceFingerprint.algorithm}:${workCandidate.sourceFingerprint.digest}`
+        : "",
+    },
+  });
+  await Promise.all([waitForResponse(7), waitForResponse(8)]);
   const migrationVerificationText = responseById.get(7)?.result?.content?.[0]?.text ?? "{}";
   const migrationVerification = JSON.parse(migrationVerificationText);
+  const migrationPlanningPacketText = responseById.get(8)?.result?.content?.[0]?.text ?? "{}";
+  const migrationPlanningPacket = JSON.parse(migrationPlanningPacketText);
   const listedTools = responseById.get(2)?.result?.tools?.length ?? 0;
   const migrationSmokePassed =
     listedTools >= 1 &&
     responseById.get(2)?.result?.tools?.some((tool) => tool.name === "inspect_lab_surface") &&
     responseById.get(2)?.result?.tools?.some((tool) => tool.name === "verify_portfolio_migration_candidate") &&
+    responseById.get(2)?.result?.tools?.some((tool) => tool.name === "create_portfolio_migration_planning_packet") &&
     labSurface?.targetFile === "app/lab/page.tsx" &&
     typeof labSurface?.reason === "string" &&
     labSurface.reason.length > 0 &&
@@ -116,6 +128,15 @@ if (labSurfaceRequiresMigration) {
     migrationVerification?.planningReady === true &&
     Array.isArray(migrationVerification?.planningBlockers) &&
     migrationVerification.planningBlockers.length === 0 &&
+    migrationPlanningPacket?.status === "ready-for-owner-approval" &&
+    migrationPlanningPacket?.writeEnabled === false &&
+    migrationPlanningPacket?.fingerprintMatches === true &&
+    migrationPlanningPacket?.planningReady === true &&
+    Array.isArray(migrationPlanningPacket?.workItems?.requiredNewFields) &&
+    Array.isArray(migrationPlanningPacket?.workItems?.rendererFieldGaps) &&
+    migrationPlanningPacket?.markdown?.includes("# Portfolio migration planning packet") &&
+    migrationPlanningPacket?.markdown?.includes("Write access: disabled") &&
+    migrationPlanningPacket?.markdown?.includes("Implementation sequence") &&
     listLabProjectsError.includes("Portfolio Lab target unavailable") &&
     initializeInstructions.includes("inspect_lab_surface");
 
@@ -127,6 +148,7 @@ if (labSurfaceRequiresMigration) {
     migrationOptions,
     migrationBrief,
     migrationVerification,
+    migrationPlanningPacket,
     listLabProjectsError,
   }, null, 2));
   server.kill();

@@ -55,6 +55,28 @@ export const tools = [
     },
   },
   {
+    name: "create_portfolio_migration_planning_packet",
+    title: "Create Portfolio Migration Planning Packet",
+    description:
+      "Create a read-only, fingerprint-bound implementation checklist for one owner-reviewed portfolio migration candidate. It does not select a target, authorize migration, or enable writes.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        candidateId: {
+          type: "string",
+          description: "Candidate ID returned by inspect_portfolio_migration_options.",
+        },
+        expectedFingerprint: {
+          type: "string",
+          pattern: "^sha256:[a-f0-9]{64}$",
+          description: "Owner-reviewed fingerprint in sha256:<64 lowercase hex characters> format.",
+        },
+      },
+      required: ["candidateId", "expectedFingerprint"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "list_lab_projects",
     title: "List Lab Projects",
     description: "Read the portfolio Lab page and return the projects currently shown there.",

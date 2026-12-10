@@ -133,6 +133,98 @@ function formatPortfolioMigrationBrief(options) {
   return lines.join("\n");
 }
 
+function formatPortfolioMigrationPlanningPacket(candidate, verification) {
+  const mapping = candidate.legacyFieldMapping ?? {};
+  const schema = candidate.schemaCoverage ?? {};
+  const routes = candidate.routeCoverage ?? {};
+  const renderer = candidate.rendererCoverage ?? {};
+  const lines = ["# Portfolio migration planning packet", "", "## Candidate", ""];
+
+  lines.push(`- Candidate ID: \`${candidate.id}\``);
+  lines.push(`- Source: \`${candidate.targetFile}\` → \`${candidate.publicRoute}\``);
+  lines.push(`- Reviewed source fingerprint: \`${verification.currentFingerprint}\``);
+  lines.push("- Write access: disabled. This packet is an implementation-planning handoff, not target selection or publishing approval.", "");
+
+  lines.push("## Scoped work", "");
+  const newFields = mapping.requiredNewFields ?? [];
+  lines.push(`- Add legacy card fields (${newFields.length}): ${newFields.length ? newFields.map((field) => `\`${field}\``).join(", ") : "none"}.`);
+  lines.push(`- Complete candidate cards (${schema.incomplete ?? 0}).`);
+  for (const entry of schema.incompleteEntries ?? []) {
+    lines.push(`  - ${entry.entry}: add ${entry.missingFields.map((field) => `\`${field}\``).join(", ")}`);
+  }
+  lines.push(`- Repair local routes (${routes.blocked ?? 0}).`);
+  for (const route of (routes.samples ?? []).filter((item) => item.status !== "ok" && item.status !== "external-url-not-checked")) {
+    lines.push(`  - ${route.entry}: ${route.route || "no route"} — ${route.status}`);
+  }
+  lines.push(`- Update renderer field coverage (${(renderer.missingFields ?? []).length}): ${(renderer.missingFields ?? []).length ? renderer.missingFields.map((field) => `\`${field}\``).join(", ") : "none"}.`, "");
+
+  lines.push("## Implementation sequence", "");
+  lines.push("1. Build a target-specific parser and review-artifact schema for this registry.");
+  lines.push("2. Migrate controlled-apply safeguards and tests as the same change.");
+  lines.push("3. Re-run source verification immediately before any future write-enabled workflow is introduced.");
+  lines.push("4. Keep the legacy Lab publisher disabled until the target-specific safeguards pass.", "");
+  lines.push("## Next step", "", "- Owner approval is still required to select this target and authorize implementation. This packet does not grant that approval.");
+  return lines.join("\n");
+}
+
+async function createPortfolioMigrationPlanningPacket(candidateId, expectedFingerprint) {
+  const verification = await verifyPortfolioMigrationCandidate(candidateId, expectedFingerprint);
+  const base = {
+    writeEnabled: false,
+    candidateId,
+    expectedFingerprint,
+    verificationStatus: verification.status,
+    fingerprintMatches: verification.fingerprintMatches,
+    planningReady: verification.planningReady,
+  };
+
+  if (verification.status !== "verified" || !verification.planningReady) {
+    return {
+      ...base,
+      status: verification.status === "verified" ? "planning-blocked" : "review-required",
+      planningBlockers: verification.planningBlockers ?? [],
+      ownerNextStep: verification.ownerNextStep,
+    };
+  }
+
+  // Inspect again only to expand the verified diagnostics into a useful packet.
+  // A second fingerprint comparison makes this read-only handoff fail closed if
+  // the source changes between verification and formatting.
+  const options = await inspectPortfolioMigrationOptions();
+  const candidate = options.candidates.find((item) => item.id === candidateId);
+  const currentFingerprint = candidate?.sourceFingerprint
+    ? `${candidate.sourceFingerprint.algorithm}:${candidate.sourceFingerprint.digest}`
+    : null;
+  if (!candidate || currentFingerprint !== verification.currentFingerprint) {
+    return {
+      ...base,
+      status: "source-changed-during-read",
+      planningBlockers: ["Candidate source changed while creating this packet."],
+      ownerNextStep: "Re-run create_portfolio_migration_brief, review the new fingerprint, and then request a fresh read-only planning packet.",
+    };
+  }
+
+  return {
+    ...base,
+    status: "ready-for-owner-approval",
+    planningBlockers: [],
+    candidate: {
+      id: candidate.id,
+      targetFile: candidate.targetFile,
+      publicRoute: candidate.publicRoute,
+      migrationEffort: candidate.migrationEffort,
+    },
+    workItems: {
+      requiredNewFields: candidate.legacyFieldMapping?.requiredNewFields ?? [],
+      incompleteCards: candidate.schemaCoverage?.incompleteEntries ?? [],
+      blockedRouteSamples: (candidate.routeCoverage?.samples ?? []).filter((item) => item.status !== "ok" && item.status !== "external-url-not-checked"),
+      rendererFieldGaps: candidate.rendererCoverage?.missingFields ?? [],
+    },
+    markdown: formatPortfolioMigrationPlanningPacket(candidate, verification),
+    ownerNextStep: "Review this packet and explicitly select the candidate before implementing its target-specific parser, artifacts, tests, and controlled-apply safeguards. Publishing remains disabled.",
+  };
+}
+
 function idea(name, angle, why) {
   return { name, angle, why };
 }
@@ -3474,6 +3566,10 @@ export async function callTool(name, args = {}) {
 
   if (name === "verify_portfolio_migration_candidate") {
     return textResult(await verifyPortfolioMigrationCandidate(args.candidateId, args.expectedFingerprint));
+  }
+
+  if (name === "create_portfolio_migration_planning_packet") {
+    return textResult(await createPortfolioMigrationPlanningPacket(args.candidateId, args.expectedFingerprint));
   }
 
   if (name === "create_portfolio_migration_brief") {

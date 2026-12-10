@@ -171,6 +171,10 @@ test("migration-option discovery is read-only and does not promote a new target"
     candidateId: "work-independent-projects",
     expectedFingerprint: workFingerprint,
   });
+  const blockedPlanningPacket = await client.call("create_portfolio_migration_planning_packet", {
+    candidateId: "work-independent-projects",
+    expectedFingerprint: workFingerprint,
+  });
   const unknownCandidate = await client.call("verify_portfolio_migration_candidate", {
     candidateId: "not-a-candidate",
     expectedFingerprint: workFingerprint,
@@ -355,6 +359,17 @@ test("migration-option discovery is read-only and does not promote a new target"
   assert.equal(unknownCandidate.status, "unknown-candidate");
   assert.equal(unknownCandidate.writeEnabled, false);
   assert.deepEqual(unknownCandidate.availableCandidateIds, ["work-independent-projects", "tools-catalog"]);
+  assert.deepEqual(blockedPlanningPacket, {
+    writeEnabled: false,
+    candidateId: "work-independent-projects",
+    expectedFingerprint: workFingerprint,
+    verificationStatus: "verified",
+    fingerprintMatches: true,
+    planningReady: false,
+    status: "planning-blocked",
+    planningBlockers: ["1 candidate route is missing or invalid locally."],
+    ownerNextStep: "The reviewed source still matches, but it is not ready for target-specific migration planning. Repair the listed planning blockers, re-run the migration brief, and verify its new fingerprint; publishing stays disabled.",
+  });
 
   await fs.appendFile(workPage, "// source drift\n", "utf8");
   const driftedVerification = await client.call("verify_portfolio_migration_candidate", {
