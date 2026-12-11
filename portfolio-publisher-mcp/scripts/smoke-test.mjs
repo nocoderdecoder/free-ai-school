@@ -52,8 +52,9 @@ send(3, "tools/call", { name: "list_lab_projects", arguments: {} });
 send(4, "tools/call", { name: "inspect_lab_surface", arguments: {} });
 send(5, "tools/call", { name: "inspect_portfolio_migration_options", arguments: {} });
 send(6, "tools/call", { name: "create_portfolio_migration_brief", arguments: {} });
+send(9, "tools/call", { name: "create_portfolio_migration_decision_packet", arguments: {} });
 
-await Promise.all([waitForResponse(3), waitForResponse(4), waitForResponse(5), waitForResponse(6)]);
+await Promise.all([waitForResponse(3), waitForResponse(4), waitForResponse(5), waitForResponse(6), waitForResponse(9)]);
 const initializeResponse = responseById.get(1)?.result ?? {};
 const initializeInstructions = initializeResponse.instructions ?? "";
 const labSurfaceText = responseById.get(4)?.result?.content?.[0]?.text ?? "{}";
@@ -62,6 +63,8 @@ const migrationOptionsText = responseById.get(5)?.result?.content?.[0]?.text ?? 
 const migrationOptions = JSON.parse(migrationOptionsText);
 const migrationBriefText = responseById.get(6)?.result?.content?.[0]?.text ?? "{}";
 const migrationBrief = JSON.parse(migrationBriefText);
+const migrationDecisionPacketText = responseById.get(9)?.result?.content?.[0]?.text ?? "{}";
+const migrationDecisionPacket = JSON.parse(migrationDecisionPacketText);
 const labSurfaceRequiresMigration = labSurface?.status === "migration-required";
 const listLabProjectsError = responseById.get(3)?.error?.message ?? "";
 
@@ -95,6 +98,7 @@ if (labSurfaceRequiresMigration) {
     listedTools >= 1 &&
     responseById.get(2)?.result?.tools?.some((tool) => tool.name === "inspect_lab_surface") &&
     responseById.get(2)?.result?.tools?.some((tool) => tool.name === "verify_portfolio_migration_candidate") &&
+    responseById.get(2)?.result?.tools?.some((tool) => tool.name === "create_portfolio_migration_decision_packet") &&
     responseById.get(2)?.result?.tools?.some((tool) => tool.name === "create_portfolio_migration_planning_packet") &&
     labSurface?.targetFile === "app/lab/page.tsx" &&
     typeof labSurface?.reason === "string" &&
@@ -122,6 +126,13 @@ if (labSurfaceRequiresMigration) {
     migrationBrief?.markdown?.includes("Migration planning:") &&
     migrationBrief?.markdown?.includes("Known migration work:") &&
     migrationBrief?.markdown?.includes("Reviewed source fingerprint:") &&
+    migrationDecisionPacket?.status === "owner-selection-required" &&
+    migrationDecisionPacket?.writeEnabled === false &&
+    Array.isArray(migrationDecisionPacket?.candidates) &&
+    migrationDecisionPacket.candidates.every((candidate) => typeof candidate.planningReady === "boolean" && Number.isInteger(candidate.knownMigrationWork?.total)) &&
+    migrationDecisionPacket?.markdown?.includes("# Portfolio migration decision packet") &&
+    migrationDecisionPacket?.markdown?.includes("Write access: disabled") &&
+    migrationDecisionPacket?.markdown?.includes("Owner review checklist") &&
     migrationVerification?.status === "verified" &&
     migrationVerification?.writeEnabled === false &&
     migrationVerification?.fingerprintMatches === true &&
@@ -147,6 +158,7 @@ if (labSurfaceRequiresMigration) {
     surface: labSurface,
     migrationOptions,
     migrationBrief,
+    migrationDecisionPacket,
     migrationVerification,
     migrationPlanningPacket,
     listLabProjectsError,

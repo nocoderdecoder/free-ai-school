@@ -166,6 +166,7 @@ test("migration-option discovery is read-only and does not promote a new target"
 
   const options = await client.call("inspect_portfolio_migration_options", {});
   const brief = await client.call("create_portfolio_migration_brief", {});
+  const decisionPacket = await client.call("create_portfolio_migration_decision_packet", {});
   const workFingerprint = `sha256:${options.candidates[0].sourceFingerprint.digest}`;
   const verification = await client.call("verify_portfolio_migration_candidate", {
     candidateId: "work-independent-projects",
@@ -326,6 +327,24 @@ test("migration-option discovery is read-only and does not promote a new target"
   assert.match(brief.markdown, /Write access: disabled/);
   assert.match(brief.markdown, /does not select or modify/);
   assert.match(brief.markdown, /fingerprint must match the reviewed registry/);
+  assert.equal(decisionPacket.status, "owner-selection-required");
+  assert.equal(decisionPacket.writeEnabled, false);
+  assert.deepEqual(decisionPacket.planningReadyCandidateIds, []);
+  assert.deepEqual(decisionPacket.candidates.map((candidate) => ({
+    id: candidate.id,
+    planningReady: candidate.planningReady,
+    totalKnownTasks: candidate.knownMigrationWork.total,
+    blockedLocalRoutes: candidate.localRouteCoverage.blocked,
+  })), [
+    { id: "work-independent-projects", planningReady: false, totalKnownTasks: 4, blockedLocalRoutes: 1 },
+    { id: "tools-catalog", planningReady: false, totalKnownTasks: 2, blockedLocalRoutes: 1 },
+  ]);
+  assert.match(decisionPacket.markdown, /^# Portfolio migration decision packet/m);
+  assert.match(decisionPacket.markdown, /does not rank, select, authorize, or modify/);
+  assert.match(decisionPacket.markdown, /Owner review checklist/);
+  assert.match(decisionPacket.markdown, /work-independent-projects/);
+  assert.match(decisionPacket.markdown, /tools-catalog/);
+  assert.match(decisionPacket.markdown, /Write access: disabled/);
   assert.deepEqual(verification, {
     writeEnabled: false,
     candidateId: "work-independent-projects",

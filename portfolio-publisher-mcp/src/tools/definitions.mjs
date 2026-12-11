@@ -33,6 +33,17 @@ export const tools = [
     },
   },
   {
+    name: "create_portfolio_migration_decision_packet",
+    title: "Create Portfolio Migration Decision Packet",
+    description:
+      "Create a read-only, owner-facing comparison of current portfolio migration candidates. It summarizes readiness, source fingerprints, and known scoped work without ranking, selecting, or modifying a target.",
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+  },
+  {
     name: "verify_portfolio_migration_candidate",
     title: "Verify Portfolio Migration Candidate",
     description:

@@ -133,6 +133,93 @@ function formatPortfolioMigrationBrief(options) {
   return lines.join("\n");
 }
 
+function migrationDecisionSummary(candidate) {
+  const effort = candidate.migrationEffort ?? {};
+  const routes = candidate.routeCoverage ?? {};
+  const readiness = candidate.migrationReadiness ?? {};
+  const fingerprint = candidate.sourceFingerprint
+    ? `${candidate.sourceFingerprint.algorithm}:${candidate.sourceFingerprint.digest}`
+    : null;
+
+  return {
+    id: candidate.id,
+    description: candidate.description,
+    targetFile: candidate.targetFile,
+    publicRoute: candidate.publicRoute,
+    status: candidate.status,
+    reviewedFingerprint: fingerprint,
+    entryCount: candidate.entryCount ?? 0,
+    planningReady: readiness.readyForPlanning === true,
+    planningBlockers: readiness.blockers ?? [],
+    planningNotes: readiness.notes ?? [],
+    knownMigrationWork: {
+      total: effort.totalKnownTasks ?? 0,
+      requiredFieldAdditions: effort.requiredFieldAdditions ?? 0,
+      incompleteCards: effort.incompleteCards ?? 0,
+      blockedLocalRoutes: effort.blockedRoutes ?? 0,
+      rendererFieldGaps: effort.rendererFieldGaps ?? 0,
+    },
+    localRouteCoverage: {
+      ready: routes.ready ?? 0,
+      blocked: routes.blocked ?? 0,
+      externalUnverified: routes.external ?? 0,
+    },
+  };
+}
+
+function formatPortfolioMigrationDecisionPacket(options, candidates) {
+  const lines = ["# Portfolio migration decision packet", "", "## Decision boundary", ""];
+  lines.push("- This is a comparison for owner review. It does not rank, select, authorize, or modify a migration target.");
+  lines.push("- Write access: disabled. Publishing remains disabled until one selected target receives its own parser, artifacts, tests, and controlled-apply safeguards.", "");
+
+  lines.push("## Current candidates", "");
+  if (candidates.length === 0) {
+    lines.push("- No usable candidate registries are currently detected.", "");
+  } else {
+    lines.push("| Candidate | Source | Entries | Planning | Known work | Local routes | Reviewed fingerprint |");
+    lines.push("| --- | --- | ---: | --- | ---: | --- | --- |");
+    for (const candidate of candidates) {
+      const routes = `${candidate.localRouteCoverage.ready} ready, ${candidate.localRouteCoverage.blocked} blocked, ${candidate.localRouteCoverage.externalUnverified} external`;
+      const planning = candidate.planningReady ? "ready for planning" : "needs repair";
+      const taskLabel = candidate.knownMigrationWork.total === 1 ? "task" : "tasks";
+      lines.push(`| ${candidate.id} | ${candidate.targetFile} → ${candidate.publicRoute} | ${candidate.entryCount} | ${planning} | ${candidate.knownMigrationWork.total} ${taskLabel} | ${routes} | ${candidate.reviewedFingerprint ?? "unavailable"} |`);
+    }
+    lines.push("");
+  }
+
+  lines.push("## Owner review checklist", "");
+  lines.push("1. Choose the portfolio surface you intend to maintain; do not choose solely from task counts.");
+  lines.push("2. Confirm its source path, public route, and reviewed fingerprint above.");
+  lines.push("3. Resolve any listed planning blockers before approving implementation.");
+  lines.push("4. After explicit selection, verify the selected candidate with its exact fingerprint and request its planning packet.", "");
+
+  lines.push("## Safe next step", "", `- ${options.ownerNextStep}`);
+  return lines.join("\n");
+}
+
+async function createPortfolioMigrationDecisionPacket() {
+  const options = await inspectPortfolioMigrationOptions();
+  if (options.status === "legacy-surface-ready") {
+    return {
+      status: "legacy-surface-ready",
+      writeEnabled: false,
+      candidates: [],
+      markdown: formatPortfolioMigrationDecisionPacket(options, []),
+      ownerNextStep: options.ownerNextStep,
+    };
+  }
+
+  const candidates = (options.candidates ?? []).map(migrationDecisionSummary);
+  return {
+    status: "owner-selection-required",
+    writeEnabled: false,
+    candidates,
+    planningReadyCandidateIds: candidates.filter((candidate) => candidate.planningReady).map((candidate) => candidate.id),
+    markdown: formatPortfolioMigrationDecisionPacket(options, candidates),
+    ownerNextStep: "Review this comparison and explicitly select one candidate. Then verify that candidate's exact fingerprint and request its read-only planning packet; publishing remains disabled.",
+  };
+}
+
 function formatPortfolioMigrationPlanningPacket(candidate, verification) {
   const mapping = candidate.legacyFieldMapping ?? {};
   const schema = candidate.schemaCoverage ?? {};
@@ -3562,6 +3649,10 @@ export async function callTool(name, args = {}) {
 
   if (name === "inspect_portfolio_migration_options") {
     return textResult(await inspectPortfolioMigrationOptions());
+  }
+
+  if (name === "create_portfolio_migration_decision_packet") {
+    return textResult(await createPortfolioMigrationDecisionPacket());
   }
 
   if (name === "verify_portfolio_migration_candidate") {
